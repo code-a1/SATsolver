@@ -45,12 +45,39 @@ class CDCLSolver (
     }
 
     /**
+     * Resolves two clauses by eliminating a pivot literal and combining the remaining literals.
+     * @param cl1 The first clause.
+     * @param cl2 The second clause.
+     * @param pivot The literal that is present in both clauses (one as positive and the other as negative).
+     * @return A new clause that is the result of the resolution, or null if no resolution is possible.
+     */
+    private fun resolution(cl1: Clause, cl2: Clause, pivot: Literal): Clause {
+        return Clause((cl1.list.filter { it != pivot } + cl2.list.filter {it != pivot.negate()}).distinct() as MutableList<Literal>)
+    }
+
+    /**
      * Analyzes the conflict and learns a new clause (lemma) to avoid the same conflict in the future.
      * @param conflictClause The clause that caused the conflict.
      * @return The new learned clause (lemma).
      */
-    private fun conflictAnalysis(conflictClause: Clause): Clause {
-        return TODO("Provide the return value")
+    internal fun conflictAnalysis(conflictClause: Clause): Clause {
+        var lemma = conflictClause
+
+        while (true){
+            lemma.list.firstNotNullOfOrNull { lit ->
+                val variable = vars[lit.toVariable()]
+                val reason = variable.reason
+                if (variable.decisionLevel == currentDecisionLevel && reason != null) lit to reason else null
+            }?.let { pair ->
+                lemma = resolution(
+                    lemma,
+                    pair.second,
+                    pair.first
+                )
+            } ?: break
+        }
+
+        return lemma
     }
 
     /**
