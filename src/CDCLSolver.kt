@@ -18,8 +18,30 @@ class CDCLSolver (
      * It adds literals to the trail and checks for conflicts.
      * @return A ConflictStatus indicating whether a conflict was found or not.
      */
-    private fun unitPropagation(): ConflictStatus {
-        return TODO("Provide the return value")
+    internal fun unitPropagation(): ConflictStatus {
+        while (trailQueueHead < trail.size) {
+            val literal = trail[trailQueueHead++]
+
+            clausesMap[literal.negate()]?.forEach{
+                clause ->
+                    clause.list.fold<Literal, Literal?>(null){
+                            acc, lit -> when (getVariableValue(lit)){
+                            Variable.Value.True -> return@forEach
+                            Variable.Value.Undefined -> {
+                                if (acc != null) return@forEach
+                                else lit
+                            }
+
+                            Variable.Value.False -> acc
+                        }
+                    }?.let{ trailEnqueue(it, reason = clause) } ?: run{
+                        trailQueueHead = trail.size
+                        return@unitPropagation ConflictStatus.Conflict(clause)
+                    }
+            }
+
+        }
+        return ConflictStatus.NoConflict
     }
 
     /**
