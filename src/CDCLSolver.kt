@@ -1,5 +1,6 @@
-class CDCLSolver {
-
+class CDCLSolver (
+    inputClauses: MutableList<Clause>,
+){
     sealed interface ConflictStatus {
         data object NoConflict : ConflictStatus
 
@@ -51,13 +52,61 @@ class CDCLSolver {
      * The list of variables in the formula.
      * The index of the variable in the list corresponds to its identifier.
      */
-    private val vars: MutableList<Variable> = mutableListOf()
+    internal val vars: MutableList<Variable> = mutableListOf()
+
+    /**
+     * Sets the value of a variable based on the given literal.
+     * @param literal The literal representing the variable to be set.
+     * @param value The value to assign to the variable.
+     */
+    private fun setVariableValue(literal: Literal, value: Variable.Value) {
+        if (literal.takeLowestOneBit() == 1u) {
+            vars[literal.toVariable()].value = !value
+        } else {
+            vars[literal.toVariable()].value = value
+        }
+    }
+
+    /**
+     * Gets the value of a variable based on the given literal.
+     * @param literal The literal representing the variable to be retrieved.
+     * @return The value of the variable (True, False, or Undefined).
+     */
+    fun getVariableValue(literal: Literal): Variable.Value {
+        if (vars[literal.toVariable()].value == Variable.Value.Undefined) {
+            return Variable.Value.Undefined
+        }
+        return if (literal.takeLowestOneBit() == 1u) {
+            !vars[literal.toVariable()].value
+        } else {
+            vars[literal.toVariable()].value
+        }
+    }
 
     /**
      * The trail is a list of clauses that have been assigned values during the solving process.
      * It is used to keep track of the assignment for backtracking.
      */
-    private val trail: MutableList<Clause> = mutableListOf()
+    internal val trail: MutableList<Literal> = mutableListOf()
+
+    /**
+     * Enqueues a literal to the trail with an optional reason clause.
+     * It doesn't propagate or check for conflicts; it simply adds the literal to the trail and sets its value.
+     * @param literal The literal to be enqueued.
+     * @param reason The clause that caused the assignment (if any).
+     */
+    internal fun trailEnqueue(literal: Literal, reason: Clause? = null) {
+        setVariableValue(literal, Variable.Value.True)
+        val variable = vars[literal.toVariable()]
+        variable.reason = reason
+        variable.decisionLevel = currentDecisionLevel
+        trail.add(literal)
+    }
+
+    /**
+     * The head of the queue for unit propagation. It points to the next clause in the trail to be processed.
+     */
+    private var trailQueueHead: Int = 0
 
     private var _decisionLevel: Int = 0
 
@@ -67,6 +116,23 @@ class CDCLSolver {
      */
     val currentDecisionLevel: Int
         get() = _decisionLevel
+
+    /**
+     * The list of clauses in the CNF formula.
+     */
+    private val clauses = mutableListOf<Clause>()
+
+    /**
+     * The number of variables in the CNF formula
+     */
+    var variablesNumber = 0
+        private set
+
+    /**
+     * A map that associates each literal with the list of clauses that contain it.
+     * This is used for efficient unit propagation and conflict analysis.
+     */
+    private val clausesMap = mutableMapOf<Literal, MutableList<Clause>>()
 
     fun solve(): SatisfiabilityState {
         while (true) {
@@ -84,6 +150,19 @@ class CDCLSolver {
                     return SatisfiabilityState.Satisfiable
                 }
                 pickNewBranchingLiteral()
+            }
+        }
+    }
+
+    init {
+        clauses.addAll(inputClauses)
+        variablesNumber = inputClauses.maxOf { clause -> clause.list.maxOf {literal -> literal.toVariable() } }
+        vars.addAll(List(variablesNumber+1) {
+            Variable(Variable.Value.Undefined, null, -1)
+        })
+        inputClauses.forEach { clause ->
+            clause.list.forEach { literal ->
+                clausesMap.getOrPut(literal) { mutableListOf() }.add(clause)
             }
         }
     }
