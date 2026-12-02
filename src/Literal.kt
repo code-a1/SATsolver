@@ -11,17 +11,19 @@ typealias Literal = UInt
  * @param v the variable index
  * @return the positive literal corresponding to the variable index
  */
-fun makePos(v: UInt): Literal = v* 2u + 1u
+fun makePos(v: UInt): Literal = v* 2u
 
 /**
  * A function to create a negative literal from a variable index.
  * @param v the variable index
  * @return the negative literal corresponding to the variable index
  */
-fun makeNeg(v: UInt): Literal = v* 2u
+fun makeNeg(v: UInt): Literal = v* 2u + 1u
 
 /**
  * A function to negate the literal.
  * @return the negated literal
  */
 fun Literal.negate(): Literal = this.xor(1u)
+
+fun Literal.toVariable() = (this / 2u).toInt()
