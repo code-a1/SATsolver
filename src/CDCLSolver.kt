@@ -197,6 +197,15 @@ class CDCLSolver (
      */
     private val clausesMap = mutableMapOf<Literal, MutableList<Clause>>()
 
+    /**
+     * Adds a learned clause (lemma) to the list of clauses and updates the clausesMap.
+     * @param lemma The learned clause to be added.
+     */
+    private fun addLearnedClause(lemma: Clause) {
+        clauses.add(lemma)
+        lemma.list.forEach { clausesMap.getOrPut(it) { mutableListOf() }.add(lemma) }
+    }
+
     fun solve(): SatisfiabilityState {
         while (true) {
             val p = unitPropagation() // propagation of unit clauses
