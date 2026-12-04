@@ -35,7 +35,6 @@ class CDCLSolver (
                             Variable.Value.False -> acc
                         }
                     }?.let{ trailEnqueue(it, reason = clause) } ?: run{
-                        trailQueueHead = trail.size
                         return@unitPropagation ConflictStatus.Conflict(clause)
                     }
             }
@@ -171,7 +170,7 @@ class CDCLSolver (
      */
     private var trailQueueHead: Int = 0
 
-    private var _decisionLevel: Int = 0
+    internal var _decisionLevel: Int = 0
 
     /**
      * The current decision level. It starts at 0 and is incremented each time a new decision is made.
@@ -208,15 +207,21 @@ class CDCLSolver (
 
     fun solve(): SatisfiabilityState {
         while (true) {
-            val p = unitPropagation() // propagation of unit clauses
-            if (p is ConflictStatus.Conflict) {
+            val conflictStatus = unitPropagation() // propagation of unit clauses
+            if (conflictStatus is ConflictStatus.Conflict) {
                 // Conflict
                 if (currentDecisionLevel == 0) {
                     return SatisfiabilityState.Unsatisfiable
                 }
-                val lemma = conflictAnalysis(p.conflictClause) // analyze conflict and learn a new clause
+
+                val lemma = conflictAnalysis(conflictStatus.conflictClause) // analyze conflict and learn a new clause
                 backjump(lemma) // undo assignments until new clause is unit
+                addLearnedClause(lemma)
+
+                val undefinedLiteral = lemma.list.first { getVariableValue(it) == Variable.Value.Undefined }
+                trailEnqueue(undefinedLiteral, reason = if (lemma.list.size == 1) null else lemma)
             } else {
+                require(trailQueueHead == trail.size)
                 // No conflict
                 if (vars.all { v -> v.value != Variable.Value.Undefined }) {
                     return SatisfiabilityState.Satisfiable
