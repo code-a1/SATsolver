@@ -84,8 +84,21 @@ class CDCLSolver (
      * Backjumps (non-chronologically) to the decision level where the learned clause (lemma) is unit.
      * @param lemma The learned clause that caused the backjump.
      */
-    private fun backjump(lemma: Clause) {
-        _decisionLevel = TODO("Provide the value for the new decision level")
+    internal fun backjump(lemma: Clause) {
+        _decisionLevel = lemma.list
+            .map { vars[it.toVariable()].decisionLevel }
+            .sortedDescending()
+            .getOrElse(1) { 0 }
+
+        while (trail.isNotEmpty() && vars[trail.last().toVariable()].decisionLevel > currentDecisionLevel) {
+            val lit = trail.removeLast()
+            val v = lit.toVariable()
+            setVariableValue(makePos(v.toUInt()), Variable.Value.Undefined)
+            vars[v].reason = null
+            vars[v].decisionLevel = -1
+        }
+
+        trailQueueHead = trail.size
     }
 
     /**
