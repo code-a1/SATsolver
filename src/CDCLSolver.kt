@@ -107,7 +107,8 @@ class CDCLSolver (
      */
     private fun pickNewBranchingLiteral() {
         _decisionLevel++
-        TODO("Not yet implemented")
+        val variableIndex = vars.indexOfFirst { it.value == Variable.Value.Undefined }
+        trailEnqueue(makeNeg(variableIndex.toUInt()))
     }
 
     /**
