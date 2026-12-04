@@ -63,17 +63,23 @@ class CDCLSolver (
         var lemma = conflictClause
 
         while (true){
-            lemma.list.firstNotNullOfOrNull { lit ->
+            val reasons = lemma.list.filter {
+                vars[it.toVariable()].decisionLevel == currentDecisionLevel
+            }.also {
+                if (it.size == 1) return@conflictAnalysis lemma
+            }.mapNotNull { lit ->
                 val variable = vars[lit.toVariable()]
                 val reason = variable.reason
-                if (variable.decisionLevel == currentDecisionLevel && reason != null) lit to reason else null
-            }?.let { pair ->
+                if (reason != null) lit to reason else null
+            }
+
+            if (reasons.isEmpty()) break else reasons[0].let { pair ->
                 lemma = resolution(
                     lemma,
                     pair.second,
                     pair.first
                 )
-            } ?: break
+            }
         }
 
         return lemma
