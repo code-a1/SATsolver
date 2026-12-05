@@ -248,8 +248,12 @@ class CDCLSolver (
             Variable(Variable.Value.Undefined, null, -1)
         })
         inputClauses.forEach { clause ->
-            clause.list.forEach { literal ->
-                clausesMap.getOrPut(literal) { mutableListOf() }.add(clause)
+            if (clause.list.any { getVariableValue(it) == Variable.Value.True }) return@forEach
+            if (clause.list.size > 1) {
+                watchedLiterals.getOrPut(clause.list.first()) { mutableListOf() }.add(clause)
+                watchedLiterals.getOrPut(clause.list.last()) { mutableListOf() }.add(clause)
+            } else if (clause.list.size == 1) {
+                trailEnqueue(clause.list.first(), reason = null)
             }
         }
     }
