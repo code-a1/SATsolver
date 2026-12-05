@@ -201,10 +201,10 @@ class CDCLSolver (
         private set
 
     /**
-     * A map that associates each literal with the list of clauses that contain it.
+     * A map that associates each literal with the list of clauses that are watching that literal.
      * This is used for efficient unit propagation and conflict analysis.
      */
-    private val clausesMap = mutableMapOf<Literal, MutableList<Clause>>()
+    private val watchedLiterals = mutableMapOf<Literal, MutableList<Clause>>()
 
     /**
      * Adds a learned clause (lemma) to the list of clauses and updates the clausesMap.
