@@ -47,11 +47,11 @@ internal fun unitPropagation(): ConflictStatus {
                 }
                 trailEnqueue(clause.list.first(), reason = clause)
             }
-
         }
-        return ConflictStatus.NoConflict
-    }
         watchedLiterals[falseLit] = clausesToKeep
+    }
+    return ConflictStatus.NoConflict
+}
 
     /**
      * Resolves two clauses by eliminating a pivot literal and combining the remaining literals.
