@@ -74,20 +74,32 @@ internal fun unitPropagation(): ConflictStatus {
      * @return The new learned clause (lemma).
      */
     internal fun conflictAnalysis(conflictClause: Clause): Clause {
+        fun finalizeLemma(lemma: Clause, uipIndex: Int): Clause {
+            if (lemma.list.size > 1) {
+                return Clause(lemma.list.also{
+                    it.swap(0, uipIndex)
+                    it.swap((1..< it.size).maxBy {
+                            item -> vars[it[item].toVariable()].decisionLevel
+                        },
+                        lemma.list.lastIndex
+                    )
+                })
+            } else return lemma
+        }
+
         var lemma = conflictClause
 
         while (true){
-            val reasons = lemma.list.filter {
-                vars[it.toVariable()].decisionLevel == currentDecisionLevel
+            val reasons = lemma.list.indices.filter {
+                vars[lemma.list[it].toVariable()].decisionLevel == currentDecisionLevel
             }.also {
-                if (it.size == 1) return@conflictAnalysis lemma
-            }.mapNotNull { lit ->
-                val variable = vars[lit.toVariable()]
-                val reason = variable.reason
-                if (reason != null) lit to reason else null
+                if (it.size == 1) return@conflictAnalysis finalizeLemma(lemma, it.first())
+            }.mapNotNull { index ->
+                val lit = lemma.list[index]
+                vars[lit.toVariable()].reason?.let { reason -> lit to reason }
             }
 
-            if (reasons.isEmpty()) break else reasons[0].let { pair ->
+            if (reasons.isEmpty()) throw Exception("ERROR") else reasons[0].let { pair ->
                 lemma = resolution(
                     lemma,
                     pair.second,
@@ -95,8 +107,6 @@ internal fun unitPropagation(): ConflictStatus {
                 )
             }
         }
-
-        return lemma
     }
 
     /**
