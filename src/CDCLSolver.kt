@@ -1,3 +1,5 @@
+import kotlin.collections.getOrPut
+
 class CDCLSolver (
     inputClauses: MutableList<Clause>,
 ){
@@ -211,8 +213,9 @@ class CDCLSolver (
      * @param lemma The learned clause to be added.
      */
     private fun addLearnedClause(lemma: Clause) {
-        clauses.add(lemma)
-        lemma.list.forEach { clausesMap.getOrPut(it) { mutableListOf() }.add(lemma) }
+        if (lemma.list.size == 1) return
+        watchedLiterals.getOrPut(lemma.list.first()) { mutableListOf() }.add(lemma)
+        watchedLiterals.getOrPut(lemma.list.last()) { mutableListOf() }.add(lemma)
     }
 
     fun solve(): SatisfiabilityState {
