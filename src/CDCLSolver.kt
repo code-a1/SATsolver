@@ -20,30 +20,38 @@ class CDCLSolver (
      * It adds literals to the trail and checks for conflicts.
      * @return A ConflictStatus indicating whether a conflict was found or not.
      */
-    internal fun unitPropagation(): ConflictStatus {
-        while (trailQueueHead < trail.size) {
-            val literal = trail[trailQueueHead++]
+internal fun unitPropagation(): ConflictStatus {
+    while (trailQueueHead < trail.size) {
+        val literal = trail[trailQueueHead++]
+        val falseLit = literal.negate()
 
-            clausesMap[literal.negate()]?.forEach{
-                clause ->
-                    clause.list.fold<Literal, Literal?>(null){
-                            acc, lit -> when (getVariableValue(lit)){
-                            Variable.Value.True -> return@forEach
-                            Variable.Value.Undefined -> {
-                                if (acc != null) return@forEach
-                                else lit
-                            }
+        val old = watchedLiterals[falseLit] ?: continue
+        val clausesToKeep = mutableListOf<Clause>()
 
-                            Variable.Value.False -> acc
-                        }
-                    }?.let{ trailEnqueue(it, reason = clause) } ?: run{
-                        return@unitPropagation ConflictStatus.Conflict(clause)
-                    }
+        old.forEachIndexed { index, clause ->
+            clausesToKeep.add(clause)
+            clause.list.also {
+                if (it.first() == falseLit) it.swap(0, it.lastIndex)
+                if (getVariableValue(clause.list.first()) == Variable.Value.True) return@forEachIndexed
+            }.dropLast(1).drop(1).indexOfFirst {
+                getVariableValue(it) != Variable.Value.False
+            }.takeIf { it >= 0 }?.let {
+                watchedLiterals.getOrPut(clause.list[it + 1]) { mutableListOf() }.add(clause)
+                clause.list.swap(it + 1, clause.list.lastIndex)
+                clausesToKeep.removeLast()
+            } ?: run {
+                if (getVariableValue(clause.list.first()) == Variable.Value.False) {
+                    for (r in index + 1..<old.size) clausesToKeep.add(old[r])
+                    watchedLiterals[falseLit] = clausesToKeep
+                    return@unitPropagation ConflictStatus.Conflict(clause)
+                }
+                trailEnqueue(clause.list.first(), reason = clause)
             }
 
         }
         return ConflictStatus.NoConflict
     }
+        watchedLiterals[falseLit] = clausesToKeep
 
     /**
      * Resolves two clauses by eliminating a pivot literal and combining the remaining literals.
