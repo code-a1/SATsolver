@@ -192,11 +192,6 @@ class CDCLSolver (
         get() = _decisionLevel
 
     /**
-     * The list of clauses in the CNF formula.
-     */
-    private val clauses = mutableListOf<Clause>()
-
-    /**
      * The number of variables in the CNF formula
      */
     var variablesNumber = 0
@@ -245,7 +240,6 @@ class CDCLSolver (
     }
 
     init {
-        clauses.addAll(inputClauses)
         variablesNumber = inputClauses.maxOf { clause -> clause.list.maxOf {literal -> literal.toVariable() } }
         vars.addAll(List(variablesNumber+1) {
             Variable(Variable.Value.Undefined, null, -1)
