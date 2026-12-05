@@ -51,7 +51,11 @@ class CDCLSolver (
      * @return A new clause that is the result of the resolution, or null if no resolution is possible.
      */
     private fun resolution(cl1: Clause, cl2: Clause, pivot: Literal): Clause {
-        return Clause((cl1.list.filter { it != pivot } + cl2.list.filter {it != pivot.negate()}).distinct() as MutableList<Literal>)
+        val negPivot = pivot.negate()
+        val result = LinkedHashSet<Literal>(cl1.list.size + cl2.list.size)
+        cl1.list.filterTo(result) { it != pivot }
+        cl2.list.filterTo(result) { it != negPivot }
+        return Clause(result.toMutableList())
     }
 
     /**
