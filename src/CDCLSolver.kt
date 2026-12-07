@@ -136,9 +136,17 @@ internal fun unitPropagation(): ConflictStatus {
      */
     private fun pickNewBranchingLiteral() {
         _decisionLevel++
-        val variableIndex = vars.indexOfFirst { it.value == Variable.Value.Undefined }
+        val variableIndex = VSIDSVariableCounters.indices
+            .filter { vars[it].value == Variable.Value.Undefined }
+            .maxBy { VSIDSVariableCounters[it] }
         trailEnqueue(makeNeg(variableIndex.toUInt()))
     }
+
+    internal val VSIDSVariableCounters: MutableList<Double> = mutableListOf()
+
+    internal var VSIDSCounterIncrement: Double = 1.0
+
+    internal var conflictCounter: Int = 0
 
     /**
      * The list of variables in the formula.
@@ -251,6 +259,23 @@ internal fun unitPropagation(): ConflictStatus {
 
                 val undefinedLiteral = lemma.list.first { getVariableValue(it) == Variable.Value.Undefined }
                 trailEnqueue(undefinedLiteral, reason = if (lemma.list.size == 1) null else lemma)
+
+                lemma.list.forEach {
+                    val v = it.toVariable()
+                    VSIDSVariableCounters[v] = VSIDSVariableCounters.getOrElse(v) { 0.0 } + VSIDSCounterIncrement
+                }
+
+                conflictCounter++
+
+                if (conflictCounter >= 50){
+                    VSIDSCounterIncrement *= 1.1
+
+                    conflictCounter = 0
+                    if (VSIDSCounterIncrement > 1e100) {
+                        VSIDSVariableCounters.forEachIndexed { index, i -> VSIDSVariableCounters[index] = i / 1e100 }
+                        VSIDSCounterIncrement = 1.0
+                    }
+                }
             } else {
                 require(trailQueueHead == trail.size)
                 // No conflict
@@ -267,8 +292,13 @@ internal fun unitPropagation(): ConflictStatus {
         vars.addAll(List(variablesNumber+1) {
             Variable(Variable.Value.Undefined, null, -1)
         })
+        VSIDSVariableCounters.addAll(List(variablesNumber+1) { 0.0 })
+
         inputClauses.forEach { clause ->
             if (clause.list.any { getVariableValue(it) == Variable.Value.True }) return@forEach
+            clause.list.forEach {
+                VSIDSVariableCounters[it.toVariable()] = VSIDSVariableCounters.getOrElse(it.toVariable()) { 0.0 } + VSIDSCounterIncrement
+            }
             if (clause.list.size > 1) {
                 watchedLiterals.getOrPut(clause.list.first()) { mutableListOf() }.add(clause)
                 watchedLiterals.getOrPut(clause.list.last()) { mutableListOf() }.add(clause)
