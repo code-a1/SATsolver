@@ -1,7 +1,7 @@
 import kotlin.collections.getOrPut
 
 class CDCLSolver (
-    inputClauses: MutableList<Clause>,
+    private val inputClauses: MutableList<Clause>,
 ){
     sealed interface ConflictStatus {
         data object NoConflict : ConflictStatus
