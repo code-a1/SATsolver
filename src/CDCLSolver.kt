@@ -232,6 +232,11 @@ internal fun unitPropagation(): ConflictStatus {
     }
 
     fun solve(): SatisfiabilityState {
+
+        if (inputClauses.isEmpty()) return SatisfiabilityState.Satisfiable
+        if (inputClauses.any{ clause -> clause.list.isEmpty() }) return SatisfiabilityState.Unsatisfiable
+        if (inputClauses.any{ clause -> clause.list.all{ literal -> getVariableValue(literal) == Variable.Value.False } }) return SatisfiabilityState.Unsatisfiable
+
         while (true) {
             val conflictStatus = unitPropagation() // propagation of unit clauses
             if (conflictStatus is ConflictStatus.Conflict) {
