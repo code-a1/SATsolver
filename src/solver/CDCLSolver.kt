@@ -79,7 +79,7 @@ internal fun unitPropagation(): ConflictStatus {
     internal fun conflictAnalysis(conflictClause: Clause): Clause {
         fun finalizeLemma(lemma: Clause, uipIndex: Int): Clause {
             if (lemma.list.size > 1) {
-                return Clause(lemma.list.also{
+                return Clause(lemma.list.toMutableList().also{
                     it.swap(0, uipIndex)
                     it.swap((1..< it.size).maxBy {
                             item -> vars[it[item].toVariable()].decisionLevel
@@ -122,7 +122,11 @@ internal fun unitPropagation(): ConflictStatus {
             .sortedDescending()
             .getOrElse(1) { 0 }
 
-        while (trail.isNotEmpty() && vars[trail.last().toVariable()].decisionLevel > currentDecisionLevel) {
+        clearTrailTo(currentDecisionLevel)
+    }
+
+    internal fun clearTrailTo(level: Int){
+        while (trail.isNotEmpty() && vars[trail.last().toVariable()].decisionLevel > level) {
             val lit = trail.removeLast()
             val v = lit.toVariable()
             setVariableValue(makePos(v.toUInt()), Variable.Value.Undefined)
@@ -149,7 +153,7 @@ internal fun unitPropagation(): ConflictStatus {
 
     internal var VSIDSCounterIncrement: Double = 1.0
 
-    internal var conflictCounter: Int = 0
+    internal var VSIDSConflictCount: Int = 0
 
     /**
      * The list of variables in the formula.
@@ -242,6 +246,12 @@ internal fun unitPropagation(): ConflictStatus {
         watchedLiterals.getOrPut(lemma.list.last()) { mutableListOf() }.add(lemma)
     }
 
+    private val lubySequence = LubySequence()
+
+    private var conflictCount = 0
+
+    var conflictsForRestart = 50
+
     fun solve(): SatisfiabilityState {
 
         if (inputClauses.isEmpty()) return SatisfiabilityState.Satisfiable
@@ -268,17 +278,27 @@ internal fun unitPropagation(): ConflictStatus {
                     VSIDSVariableCounters[v] = VSIDSVariableCounters.getOrElse(v) { 0.0 } + VSIDSCounterIncrement
                 }
 
-                conflictCounter++
+                VSIDSConflictCount++
 
-                if (conflictCounter >= params.decay){
+                if (VSIDSConflictCount >= params.decay){
                     VSIDSCounterIncrement *= params.multiplier
 
-                    conflictCounter = 0
+                    VSIDSConflictCount = 0
                     if (VSIDSCounterIncrement > params.counterLimit) {
                         VSIDSVariableCounters.forEachIndexed { index, i -> VSIDSVariableCounters[index] = i / params.counterLimit }
                         VSIDSCounterIncrement = params.baseCounterIncrement
                     }
                 }
+
+                conflictCount++
+
+                if (conflictCount >= conflictsForRestart){
+                    conflictCount = 0
+                    conflictsForRestart = 50 * lubySequence.increment()
+                    _decisionLevel = 0
+                    clearTrailTo(0)
+                }
+
             } else {
                 require(trailQueueHead == trail.size)
                 // No conflict
