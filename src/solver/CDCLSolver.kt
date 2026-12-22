@@ -1,7 +1,10 @@
+package solver
+
 import kotlin.collections.getOrPut
 
 class CDCLSolver (
     private val inputClauses: MutableList<Clause>,
+    val params: VSIDSParameters = VSIDSParameters()
 ){
     sealed interface ConflictStatus {
         data object NoConflict : ConflictStatus
@@ -267,13 +270,13 @@ internal fun unitPropagation(): ConflictStatus {
 
                 conflictCounter++
 
-                if (conflictCounter >= 50){
-                    VSIDSCounterIncrement *= 1.1
+                if (conflictCounter >= params.decay){
+                    VSIDSCounterIncrement *= params.multiplier
 
                     conflictCounter = 0
-                    if (VSIDSCounterIncrement > 1e100) {
-                        VSIDSVariableCounters.forEachIndexed { index, i -> VSIDSVariableCounters[index] = i / 1e100 }
-                        VSIDSCounterIncrement = 1.0
+                    if (VSIDSCounterIncrement > params.counterLimit) {
+                        VSIDSVariableCounters.forEachIndexed { index, i -> VSIDSVariableCounters[index] = i / params.counterLimit }
+                        VSIDSCounterIncrement = params.baseCounterIncrement
                     }
                 }
             } else {

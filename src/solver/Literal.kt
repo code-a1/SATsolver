@@ -1,3 +1,5 @@
+package solver
+
 /**
  * A literal is represented by an unsigned integer index, where:
  * - the least significant bit tells the sign
@@ -21,7 +23,7 @@ fun makePos(v: UInt): Literal = v* 2u
 fun makeNeg(v: UInt): Literal = v* 2u + 1u
 
 /**
- * A function to negate the literal.
+ * A function to solver.negate the literal.
  * @return the negated literal
  */
 fun Literal.negate(): Literal = this.xor(1u)
