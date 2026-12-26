@@ -73,7 +73,8 @@ class CDCLSolver (
                 if (reason != null) lit to reason else null
             }
 
-            if (reasons.isEmpty()) break else reasons[0].let { pair ->
+            if (reasons.isEmpty()) break else reasons.maxBy { (lit, _) ->
+                trail.indexOfLast { it.toVariable() == lit.toVariable() } }.let { pair ->
                 lemma = resolution(
                     lemma,
                     pair.second,
