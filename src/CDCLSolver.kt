@@ -99,7 +99,8 @@ internal fun unitPropagation(): ConflictStatus {
                 vars[lit.toVariable()].reason?.let { reason -> lit to reason }
             }
 
-            if (reasons.isEmpty()) throw Exception("ERROR") else reasons[0].let { pair ->
+            if (reasons.isEmpty()) throw Exception("ERROR") else reasons.maxBy { (lit, _) ->
+                trail.indexOfLast { it.toVariable() == lit.toVariable() } }.let { pair ->
                 lemma = resolution(
                     lemma,
                     pair.second,
