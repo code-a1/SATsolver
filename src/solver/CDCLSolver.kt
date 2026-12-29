@@ -4,7 +4,7 @@ import kotlin.collections.getOrPut
 
 class CDCLSolver (
     private val inputClauses: MutableList<Clause>,
-    val params: VSIDSParameters = VSIDSParameters()
+    val params: Parameters = Parameters()
 ){
     sealed interface ConflictStatus {
         data object NoConflict : ConflictStatus
@@ -251,7 +251,7 @@ internal fun unitPropagation(): ConflictStatus {
 
     private var conflictCount = 0
 
-    var conflictsForRestart = 50
+    var conflictsForRestart = params.conflictsForRestart
 
     fun solve(): SatisfiabilityState {
 
@@ -295,7 +295,7 @@ internal fun unitPropagation(): ConflictStatus {
 
                 if (conflictCount >= conflictsForRestart){
                     conflictCount = 0
-                    conflictsForRestart = 50 * lubySequence.increment()
+                    conflictsForRestart = params.conflictsForRestart * lubySequence.increment()
                     _decisionLevel = 0
                     clearTrailTo(0)
                 }
